@@ -4,6 +4,6 @@
 // regras de permissão do banco (supabase/schema.sql). NUNCA coloque aqui a chave service_role/secret.
 // Estes valores são os do projeto que o sistema da Dedetizadora Berbert usa.
 window.AUTOCHAT_CONFIG = {
-  supabaseUrl: 'https://jtvartevxtpsqezcmvfj.supabase.co',
-  supabaseAnonKey: 'sb_publishable_WcZK_f8mk6QVh1c5xeu-VA_9vFTnkuK',
+  supabaseUrl: 'https://igqasilxiceywdvbkouk.supabase.co',
+  supabaseAnonKey: 'sb_publishable_md7Jb6z-6A6XeRfkY-ypJg_sQqpWUoq',
 };
