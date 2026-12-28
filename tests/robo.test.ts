@@ -138,6 +138,9 @@ await teste('corpo das mensagens para a API do WhatsApp e do Instagram', async (
   const ig: any = R.corpoInstagram('1784', { texto: 'Serviço?', opcoes: [{ id: 's1', titulo: "Limpeza de caixa d'água" }, { id: 's2', titulo: 'Dedetização' }] });
   assert.match(ig.message.text, /1\. Limpeza de caixa d'água/);
   assert.ok(ig.message.quick_replies.every((q: any) => q.title.length <= 20));
+  assert.equal((R.corpoWhatsApp('554499990000', { texto: 'x' }) as any).to, '5544999990000'); // celular sem o 9
+  assert.equal(R.destinoWhatsApp('5544999990000'), '5544999990000');
+  assert.equal(R.destinoWhatsApp('554430301234'), '554430301234'); // fixo não muda
   assert.equal(R.formatarTelefone('554499990000'), '(44) 99999-0000');
   assert.equal(R.formatarTelefone('5544999990000'), '(44) 99999-0000');
   assert.equal(R.formatarTelefone('554430301234'), '(44) 3030-1234');

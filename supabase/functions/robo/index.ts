@@ -411,8 +411,14 @@ export async function assinaturaValida(bruto: string, cabecalho: string | null) 
 export function textoComOpcoes(resp: Resposta) {
   return resp.opcoes?.length ? `${resp.texto}\n\n[ ${resp.opcoes.map((o) => o.titulo).join(' | ')} ]` : resp.texto;
 }
+// O WhatsApp entrega celulares do Brasil sem o 9 da frente (5544 9999-0000). A Meta aceita os dois formatos,
+// mas a lista de números liberados do modo de teste só aceita o número com o 9: responde sempre com ele.
+export function destinoWhatsApp(numero: string) {
+  const n = digitos(numero);
+  return /^55\d{2}[6-9]\d{7}$/.test(n) ? n.slice(0, 4) + '9' + n.slice(4) : n;
+}
 export function corpoWhatsApp(para: string, resp: Resposta) {
-  const base = { messaging_product: 'whatsapp', recipient_type: 'individual', to: para };
+  const base = { messaging_product: 'whatsapp', recipient_type: 'individual', to: destinoWhatsApp(para) };
   const ops = resp.opcoes || [];
   if (!ops.length) return { ...base, type: 'text', text: { body: corta(resp.texto, 4096), preview_url: false } };
   const body = { text: corta(resp.texto, 1024) };
