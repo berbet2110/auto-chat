@@ -54,6 +54,9 @@ await teste('cliente novo agenda pelo WhatsApp do começo ao fim', async () => {
   let r = await fala(c, 'oi');
   assert.match(r[0].texto, /Olá, Ju! Aqui é da Berbert Pest Control/);
   assert.equal(r[0].opcoes.length, 3);
+  r = await fala(c, 'olá, bom dia'); // cumprimento no menu: repete o menu, sem "não entendi"
+  assert.match(r[0].texto, /^Olá, Ju!/);
+  assert.equal(conv('whatsapp:' + c).dados.erros, undefined);
   await fala(c, '1');
   r = await fala(c, 'tem barata na cozinha');
   assert.equal(r[0].texto, 'Qual é o seu nome completo?');

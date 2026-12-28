@@ -133,7 +133,8 @@ function palavrasServico(titulo: string) {
 }
 const COMANDO_MENU = /^(menu|inicio|voltar|recomecar|0)$/;
 const COMANDO_ATENDENTE = /^(falar com )?(um |uma )?(atendente|humano|pessoa)$/;
-const AGRADECIMENTO = /obrigad|valeu|^ok\b|^blz|beleza|^show|perfeito|^certo|combinado|^top\b|^otimo/;
+const SAUDACAO = /^(oi+|ola+|ole|opa|hello|hi|hey|e ai|eai|bom dia|boa tarde|boa noite|tudo bem|td bem)\b/;
+const AGRADECIMENTO =/obrigad|valeu|^ok\b|^blz|beleza|^show|perfeito|^certo|combinado|^top\b|^otimo/;
 
 export function escolher(entrada: { texto?: string; opcaoId?: string }, opcoes: Opcao[]): Opcao | null {
   if (entrada.opcaoId) {
@@ -239,6 +240,7 @@ export async function roteiro(conv: any, entrada: Entrada, ctx: Contexto) {
     // falls through
     case 'menu': {
       const op = escolher(entrada, OP_MENU);
+      if (!op && SAUDACAO.test(t)) { menu(); break; } // "oi" de novo: mostra o menu, sem contar como erro
       if (!op) { naoEntendi('Como podemos ajudar?', OP_MENU); break; }
       limpar();
       if (op.id === 'agendar') await avancar();
