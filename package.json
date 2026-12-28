@@ -1,0 +1,8 @@
+{
+  "name": "auto-chat",
+  "private": true,
+  "description": "Robô de atendimento do WhatsApp e Instagram (Supabase + APIs oficiais da Meta)",
+  "scripts": {
+    "test": "node --experimental-strip-types --no-warnings tests/robo.test.ts"
+  }
+}
