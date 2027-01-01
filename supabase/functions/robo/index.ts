@@ -466,12 +466,16 @@ export async function tokenInstagram(agora = Date.now()) {
     { headers: { Authorization: 'Bearer ' + base } });
   const j: any = await r.json().catch(() => ({}));
   if (!j.access_token) throw new Error(j?.error?.message || 'Não consegui o token da Página do Facebook (confira o INSTAGRAM_PAGE_ID e o acesso do usuário do sistema à Página).');
-  // Garante que a Página está inscrita no app (sem isso a Meta não entrega os directs do Instagram).
-  try {
-    const ri = await fetch(`https://graph.facebook.com/${VERSAO_API()}/${encodeURIComponent(pagina)}/subscribed_apps?subscribed_fields=messages`,
-      { method: 'POST', headers: { Authorization: 'Bearer ' + j.access_token } });
-    if (!ri.ok) console.error('Inscrição da Página no app', await ri.text());
-  } catch (err) { console.error('Inscrição da Página no app', err); }
+  // Garante que o app está inscrito na Página (sem isso a Meta não entrega os directs do Instagram). O campo
+  // "messages" da Página exige pages_messaging; sem ela, "feed" (pages_manage_metadata) já basta para o Instagram.
+  for (const campos of ['messages', 'feed']) {
+    try {
+      const ri = await fetch(`https://graph.facebook.com/${VERSAO_API()}/${encodeURIComponent(pagina)}/subscribed_apps?subscribed_fields=${campos}`,
+        { method: 'POST', headers: { Authorization: 'Bearer ' + j.access_token } });
+      if (ri.ok) break;
+      console.error('Inscrição da Página no app', campos, await ri.text());
+    } catch (err) { console.error('Inscrição da Página no app', err); }
+  }
   tokenPagina = { valor: j.access_token, ate: agora + HORA };
   return tokenPagina.valor;
 }
