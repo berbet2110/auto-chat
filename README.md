@@ -107,14 +107,21 @@ No sistema, em **Configurações → Verificar conexão com a Meta**, o endereç
 
 ### 6. Instagram
 
-1. A conta do Instagram precisa ser **profissional** (Empresa ou Criador de conteúdo).
-2. No Instagram, vá em **Configurações → Mensagens e respostas a stories → Controles de mensagens → Ferramentas conectadas**
-   e ligue **Permitir acesso às mensagens**.
-3. No app da Meta, adicione o produto **Instagram** e escolha **API com login do Instagram**:
-   - Em **Gerar tokens de acesso**, adicione a conta e gere o token. Ele vai no secret `INSTAGRAM_TOKEN` e dura 60 dias;
-     renove antes de vencer.
-   - Copie a **Chave secreta do app do Instagram**, que vai no secret `INSTAGRAM_APP_SECRET`.
-   - Em **Configurar webhooks**, use a mesma URL e o mesmo token de verificação. Assine **`messages`**.
+1. A conta do Instagram precisa ser **profissional** (Empresa ou Criador de conteúdo) e estar **ligada à Página do
+   Facebook** da empresa (no Meta Business Suite: "Conectar Instagram").
+2. No **app do celular** do Instagram: **Configurações → Mensagens e respostas a stories → Controles de mensagens →
+   Ferramentas conectadas** e ligue **Permitir acesso às mensagens** (essa opção não existe na versão web).
+3. No app da Meta, o webhook do Instagram usa a mesma URL e o mesmo token de verificação do WhatsApp, com o campo
+   **`messages`** assinado. A assinatura das mensagens é conferida com a `META_APP_SECRET`.
+4. Token (`INSTAGRAM_TOKEN`):
+   - **Apps novos ("login unificado")**: use o **token da Página do Facebook** ligada ao Instagram (começa com `EAA`),
+     de preferência gerado por um **usuário do sistema** com a Página e o Instagram como ativos e as permissões
+     `instagram_basic`, `instagram_manage_messages`, `pages_manage_metadata` e `pages_show_list`. A Página também
+     precisa estar inscrita no app (`subscribed_apps` com o campo `messages`).
+   - **Apps antigos ("API com login do Instagram")**: use o token gerado na tela dessa API (começa com `IG`) e, se o
+     app tiver, a "Chave secreta do app do Instagram" em `INSTAGRAM_APP_SECRET`.
+
+   O robô escolhe sozinho o endereço da API pelo começo do token.
 
 ### 7. Secrets do robô
 
@@ -126,8 +133,8 @@ No Supabase, em **Edge Functions → Secrets**, adicione:
 | `META_APP_SECRET` | Chave secreta do app (Configurações → Básico) |
 | `WHATSAPP_TOKEN` | token permanente do usuário do sistema |
 | `WHATSAPP_PHONE_ID` | Identificação do número de telefone |
-| `INSTAGRAM_TOKEN` | token da conta do Instagram |
-| `INSTAGRAM_APP_SECRET` | Chave secreta do app do Instagram |
+| `INSTAGRAM_TOKEN` | token da Página ligada ao Instagram (ou do login do Instagram) |
+| `INSTAGRAM_APP_SECRET` | só se existir uma Chave secreta do app do Instagram |
 
 `SUPABASE_URL`, `SUPABASE_ANON_KEY` e `SUPABASE_SERVICE_ROLE_KEY` já vêm prontos no Supabase. **Nunca** coloque esses
 tokens nem a chave `service_role` em `js/config.js` ou em qualquer arquivo do site.

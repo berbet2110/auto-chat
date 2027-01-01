@@ -10,8 +10,10 @@
 //   META_APP_SECRET       "Chave secreta do app" (Configurações do app -> Básico) - confere que quem chamou é a Meta
 //   WHATSAPP_TOKEN        token de acesso permanente (usuário do sistema) com permissão whatsapp_business_messaging
 //   WHATSAPP_PHONE_ID     "Identificação do número de telefone" (WhatsApp -> Configuração da API)
-//   INSTAGRAM_TOKEN       token de acesso da conta do Instagram (Instagram -> Configuração da API com login do Instagram)
-//   INSTAGRAM_APP_SECRET  "Chave secreta do app do Instagram" (se for diferente da META_APP_SECRET)
+//   INSTAGRAM_TOKEN       token de acesso do Instagram. Serve de dois jeitos:
+//                         - token da Página do Facebook ligada ao Instagram (começa com EAA; apps novos, "login unificado")
+//                         - token da "API com login do Instagram" (começa com IG; apps antigos)
+//   INSTAGRAM_APP_SECRET  só se o app tiver uma "Chave secreta do app do Instagram" diferente da META_APP_SECRET
 // SUPABASE_URL, SUPABASE_ANON_KEY e SUPABASE_SERVICE_ROLE_KEY já vêm preenchidos pelo Supabase.
 //
 // Ao publicar, DESATIVE a verificação de JWT ("Verify JWT"): a Meta não manda login do Supabase.
@@ -26,7 +28,10 @@ function env(k: string): string {
 
 const VERSAO_API = () => env('META_API_VERSION') || 'v23.0';
 const URL_WHATSAPP = () => `https://graph.facebook.com/${VERSAO_API()}/${env('WHATSAPP_PHONE_ID')}/messages`;
-const URL_INSTAGRAM = () => env('INSTAGRAM_API_URL') || `https://graph.instagram.com/${VERSAO_API()}/me/messages`;
+// Token que começa com "IG" é da API com login do Instagram (graph.instagram.com); os demais (token da Página,
+// "EAA...") usam a API do Facebook (graph.facebook.com). INSTAGRAM_API_URL permite forçar outro endereço.
+const HOST_INSTAGRAM = () => (env('INSTAGRAM_TOKEN').startsWith('IG') ? 'https://graph.instagram.com' : 'https://graph.facebook.com');
+const URL_INSTAGRAM = () => env('INSTAGRAM_API_URL') || `${HOST_INSTAGRAM()}/${VERSAO_API()}/me/messages`;
 const FUSO = 'America/Sao_Paulo';
 const HORA = 3600 * 1000;
 
@@ -454,7 +459,7 @@ async function enviarMeta(conv: any, resp: Resposta) {
 }
 async function nomeInstagram(id: string) {
   try {
-    const r = await fetch(`https://graph.instagram.com/${VERSAO_API()}/${encodeURIComponent(id)}?fields=name,username`,
+    const r = await fetch(`${HOST_INSTAGRAM()}/${VERSAO_API()}/${encodeURIComponent(id)}?fields=name,username`,
       { headers: { Authorization: 'Bearer ' + env('INSTAGRAM_TOKEN') } });
     const j: any = await r.json();
     return j.name || (j.username ? '@' + j.username : '');
