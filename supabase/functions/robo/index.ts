@@ -10,7 +10,9 @@
 //   META_APP_SECRET       "Chave secreta do app" (Configurações do app -> Básico) - confere que quem chamou é a Meta
 //   WHATSAPP_TOKEN        token de acesso permanente (usuário do sistema) com permissão whatsapp_business_messaging
 //   WHATSAPP_PHONE_ID     "Identificação do número de telefone" (WhatsApp -> Configuração da API)
-//   INSTAGRAM_TOKEN       token de acesso do Instagram. Serve de dois jeitos:
+//   INSTAGRAM_PAGE_ID     ID da Página do Facebook ligada ao Instagram. Com ele, o robô pega sozinho o token da
+//                         Página usando o WHATSAPP_TOKEN (token do usuário do sistema): um token só para tudo.
+//   INSTAGRAM_TOKEN       (opcional, no lugar do INSTAGRAM_PAGE_ID) token de acesso do Instagram. Serve de dois jeitos:
 //                         - token da Página do Facebook ligada ao Instagram (começa com EAA; apps novos, "login unificado")
 //                         - token da "API com login do Instagram" (começa com IG; apps antigos)
 //   INSTAGRAM_APP_SECRET  só se o app tiver uma "Chave secreta do app do Instagram" diferente da META_APP_SECRET
@@ -452,15 +454,31 @@ async function postarMeta(url: string, token: string, corpo: any) {
   if (!r.ok) throw new Error(j?.error?.message || `A Meta recusou o envio (HTTP ${r.status}).`);
   return j?.messages?.[0]?.id || j?.message_id || null;
 }
+// Token para falar com o Instagram: o INSTAGRAM_TOKEN, se existir; senão, o token da Página (INSTAGRAM_PAGE_ID),
+// pedido à Meta com o token do usuário do sistema (WHATSAPP_TOKEN) e guardado por uma hora.
+let tokenPagina = { valor: '', ate: 0 };
+export async function tokenInstagram(agora = Date.now()) {
+  if (env('INSTAGRAM_TOKEN')) return env('INSTAGRAM_TOKEN');
+  const pagina = env('INSTAGRAM_PAGE_ID'), base = env('WHATSAPP_TOKEN');
+  if (!pagina || !base) return '';
+  if (tokenPagina.valor && agora < tokenPagina.ate) return tokenPagina.valor;
+  const r = await fetch(`https://graph.facebook.com/${VERSAO_API()}/${encodeURIComponent(pagina)}?fields=access_token`,
+    { headers: { Authorization: 'Bearer ' + base } });
+  const j: any = await r.json().catch(() => ({}));
+  if (!j.access_token) throw new Error(j?.error?.message || 'Não consegui o token da Página do Facebook (confira o INSTAGRAM_PAGE_ID e o acesso do usuário do sistema à Página).');
+  tokenPagina = { valor: j.access_token, ate: agora + HORA };
+  return tokenPagina.valor;
+}
+
 async function enviarMeta(conv: any, resp: Resposta) {
   if (conv.canal === 'whatsapp') return postarMeta(URL_WHATSAPP(), env('WHATSAPP_TOKEN'), corpoWhatsApp(conv.contato, resp));
-  if (conv.canal === 'instagram') return postarMeta(URL_INSTAGRAM(), env('INSTAGRAM_TOKEN'), corpoInstagram(conv.contato, resp));
+  if (conv.canal === 'instagram') return postarMeta(URL_INSTAGRAM(), await tokenInstagram(), corpoInstagram(conv.contato, resp));
   throw new Error('Canal desconhecido: ' + conv.canal);
 }
 async function nomeInstagram(id: string) {
   try {
     const r = await fetch(`${HOST_INSTAGRAM()}/${VERSAO_API()}/${encodeURIComponent(id)}?fields=name,username`,
-      { headers: { Authorization: 'Bearer ' + env('INSTAGRAM_TOKEN') } });
+      { headers: { Authorization: 'Bearer ' + (await tokenInstagram()) } });
     const j: any = await r.json();
     return j.name || (j.username ? '@' + j.username : '');
   } catch { return ''; }
@@ -620,7 +638,7 @@ async function acaoDoSistema(req: Request) {
   if (corpo.acao === 'status') {
     return json({
       whatsapp: Boolean(env('WHATSAPP_TOKEN') && env('WHATSAPP_PHONE_ID')),
-      instagram: Boolean(env('INSTAGRAM_TOKEN')),
+      instagram: Boolean(env('INSTAGRAM_TOKEN') || (env('INSTAGRAM_PAGE_ID') && env('WHATSAPP_TOKEN'))),
       assinatura: Boolean(env('META_APP_SECRET') || env('INSTAGRAM_APP_SECRET')),
       verificacao: Boolean(env('META_VERIFY_TOKEN')),
     });

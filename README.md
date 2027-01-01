@@ -113,7 +113,9 @@ No sistema, em **Configurações → Verificar conexão com a Meta**, o endereç
    Ferramentas conectadas** e ligue **Permitir acesso às mensagens** (essa opção não existe na versão web).
 3. No app da Meta, o webhook do Instagram usa a mesma URL e o mesmo token de verificação do WhatsApp, com o campo
    **`messages`** assinado. A assinatura das mensagens é conferida com a `META_APP_SECRET`.
-4. Token (`INSTAGRAM_TOKEN`):
+4. Token: o mais simples é salvar o ID da Página em `INSTAGRAM_PAGE_ID` e usar no `WHATSAPP_TOKEN` o token de um
+   **usuário do sistema** que tenha também a Página e o Instagram (o robô pega o token da Página sozinho).
+   Ou, no lugar disso, um `INSTAGRAM_TOKEN`:
    - **Apps novos ("login unificado")**: use o **token da Página do Facebook** ligada ao Instagram (começa com `EAA`),
      de preferência gerado por um **usuário do sistema** com a Página e o Instagram como ativos e as permissões
      `instagram_basic`, `instagram_manage_messages`, `pages_manage_metadata` e `pages_show_list`. A Página também
@@ -133,7 +135,8 @@ No Supabase, em **Edge Functions → Secrets**, adicione:
 | `META_APP_SECRET` | Chave secreta do app (Configurações → Básico) |
 | `WHATSAPP_TOKEN` | token permanente do usuário do sistema |
 | `WHATSAPP_PHONE_ID` | Identificação do número de telefone |
-| `INSTAGRAM_TOKEN` | token da Página ligada ao Instagram (ou do login do Instagram) |
+| `INSTAGRAM_PAGE_ID` | ID da Página do Facebook ligada ao Instagram: o robô pega o token da Página com o `WHATSAPP_TOKEN` (um token só) |
+| `INSTAGRAM_TOKEN` | opcional, no lugar do `INSTAGRAM_PAGE_ID`: token da Página ou do login do Instagram |
 | `INSTAGRAM_APP_SECRET` | só se existir uma Chave secreta do app do Instagram |
 
 `SUPABASE_URL`, `SUPABASE_ANON_KEY` e `SUPABASE_SERVICE_ROLE_KEY` já vêm prontos no Supabase. **Nunca** coloque esses

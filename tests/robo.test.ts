@@ -178,4 +178,18 @@ await teste('assinatura da Meta (X-Hub-Signature-256)', async () => {
   assert.equal(await R.assinaturaValida(corpo, null), false);
 });
 
+await teste('token do Instagram pego da Página com o token do usuário do sistema', async () => {
+  process.env.WHATSAPP_TOKEN = 'sistema'; process.env.INSTAGRAM_PAGE_ID = '150';
+  const pedidos: any[] = [];
+  const original = globalThis.fetch;
+  globalThis.fetch = (async (url: string, op: any) => { pedidos.push([url, op.headers.Authorization]); return new Response(JSON.stringify({ access_token: 'pagina' })); }) as any;
+  try {
+    assert.equal(await R.tokenInstagram(1000), 'pagina');
+    assert.equal(await R.tokenInstagram(2000), 'pagina'); // guardado: não pede de novo
+    assert.equal(pedidos.length, 1);
+    assert.match(pedidos[0][0], /\/150\?fields=access_token$/);
+    assert.equal(pedidos[0][1], 'Bearer sistema');
+  } finally { globalThis.fetch = original; }
+});
+
 console.log(`\n${ok} testes passaram.`);
