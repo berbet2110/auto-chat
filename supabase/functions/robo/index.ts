@@ -667,11 +667,40 @@ async function acaoDoSistema(req: Request) {
   return json({ erro: 'Ação desconhecida.' }, 400);
 }
 
+// Confere a ligação do Instagram sem mostrar tokens nem mensagens (GET ?diagnostico=instagram&hub.verify_token=...).
+async function diagnosticoInstagram() {
+  const g = async (caminho: string, token: string) => {
+    const r = await fetch(`https://graph.facebook.com/${VERSAO_API()}/${caminho}`, { headers: { Authorization: 'Bearer ' + token } });
+    return r.json().catch(() => ({}));
+  };
+  const d: any = { pagina: env('INSTAGRAM_PAGE_ID') || null, tem_token_sistema: Boolean(env('WHATSAPP_TOKEN')) };
+  try {
+    const perms: any = await g('me/permissions', env('WHATSAPP_TOKEN'));
+    d.permissoes_do_token = (perms.data || []).filter((p: any) => p.status === 'granted').map((p: any) => p.permission);
+    if (perms.error) d.erro_permissoes = perms.error.message;
+    tokenPagina = { valor: '', ate: 0 }; // pega de novo (e refaz a inscrição da Página)
+    const tp = await tokenInstagram();
+    d.token_da_pagina = Boolean(tp);
+    const pag: any = await g(`${encodeURIComponent(d.pagina)}?fields=name,instagram_business_account{id,username}`, tp);
+    d.nome_da_pagina = pag.name || null;
+    d.instagram_ligado_a_pagina = pag.instagram_business_account || null;
+    if (pag.error) d.erro_pagina = pag.error.message;
+    const ins: any = await g(`${encodeURIComponent(d.pagina)}/subscribed_apps`, tp);
+    d.apps_inscritos_na_pagina = (ins.data || []).map((a: any) => ({ id: a.id, nome: a.name, campos: a.subscribed_fields }));
+    if (ins.error) d.erro_inscricao = ins.error.message;
+  } catch (err: any) { d.erro = String(err?.message || err); }
+  return d;
+}
+
 /* ---------- Entrada da função ---------- */
 export async function tratar(req: Request) {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
   const url = new URL(req.url);
   // Verificação do webhook: a Meta chama uma vez ao cadastrar o endereço.
+  if (req.method === 'GET' && url.searchParams.get('diagnostico') === 'instagram') {
+    if (!env('META_VERIFY_TOKEN') || url.searchParams.get('hub.verify_token') !== env('META_VERIFY_TOKEN')) return new Response('Token de verificação inválido', { status: 403 });
+    return json(await diagnosticoInstagram());
+  }
   if (req.method === 'GET') {
     const ok = url.searchParams.get('hub.mode') === 'subscribe' && env('META_VERIFY_TOKEN')
       && url.searchParams.get('hub.verify_token') === env('META_VERIFY_TOKEN');
