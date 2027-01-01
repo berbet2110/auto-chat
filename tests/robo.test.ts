@@ -186,9 +186,11 @@ await teste('token do Instagram pego da Página com o token do usuário do siste
   try {
     assert.equal(await R.tokenInstagram(1000), 'pagina');
     assert.equal(await R.tokenInstagram(2000), 'pagina'); // guardado: não pede de novo
-    assert.equal(pedidos.length, 1);
+    assert.equal(pedidos.length, 2); // token da Página + inscrição da Página no app, uma vez só
     assert.match(pedidos[0][0], /\/150\?fields=access_token$/);
     assert.equal(pedidos[0][1], 'Bearer sistema');
+    assert.match(pedidos[1][0], /\/150\/subscribed_apps\?subscribed_fields=messages$/);
+    assert.equal(pedidos[1][1], 'Bearer pagina');
   } finally { globalThis.fetch = original; }
 });
 
